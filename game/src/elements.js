@@ -36,6 +36,10 @@ const DEFS=[
 {id:27,name:"Wind Tool",cat:"Tools",col:[200,240,255],tool:"WIND"},
 {id:28,name:"Eraser",cat:"Tools",col:[20,20,20],tool:"ERASE"},
 {id:29,name:"Cloud",cat:"Gases",col:[248,250,252]},
+{id:30,name:"Lightning",cat:"Special",col:[255,240,120],tool:"LIGHTNING"},
+{id:31,name:"Black Hole",cat:"Special",col:[45,25,75],tool:"BLACKHOLE"},
+{id:32,name:"Gale",cat:"Special",col:[170,230,255],tool:"GALE"},
+{id:33,name:"Fire Rain",cat:"Special",col:[255,110,40],tool:"FIRERAIN"},
 ];
 const DENS={7:90,8:85,9:80,10:70,11:30,12:50,13:35,14:55,15:95,16:52,23:90};
 const DISP={12:6,16:6,14:5,13:4,15:1}; // horizontal dispersion per liquid: water & salt water run fast and smooth, acid a little slower, oil slower still, lava barely spreads — viscosity you can see

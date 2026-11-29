@@ -42,5 +42,12 @@ function render(){let cnt=0;trailSparks.length=0;for(let i=0;i<N;i++){let t=type
  if(!heatView)for(let s of trailSparks){let cc=sparkCols[aux[s]%6],sx=s%W,sy=s/W|0;
    for(let k=1;k<=2;k++){let tx=sx-Math.round(vx[s]*k*1.7),ty=sy-Math.round(vy[s]*k*1.7);if(tx<0||ty<0||tx>=W||ty>=H)continue;let ti=ty*W+tx;if(type[ti])continue;let f=k===1?0.45:0.22;
      data[ti*4]=data[ti*4]*(1-f)+cc[0]*f;data[ti*4+1]=data[ti*4+1]*(1-f)+cc[1]*f;data[ti*4+2]=data[ti*4+2]*(1-f)+cc[2]*f}}
- ctx.putImageData(img,0,0); document.getElementById('stats').textContent=`Particles: ${cnt.toLocaleString()} · Frame: ${frame}`;
+ ctx.putImageData(img,0,0);
+ // R10-C spell overlays, drawn over the grid: the black hole as a dark disc with a bright rim, fireballs as glowing dots, and the lightning bolt as a polyline that lives only for the strike's frame or two
+ if(spells.hole){let h=spells.hole;ctx.beginPath();ctx.arc(h.x,h.y,14,0,7);ctx.fillStyle='#07030f';ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle='rgba(190,160,255,.9)';ctx.stroke();
+  ctx.beginPath();ctx.arc(h.x,h.y,10.5+2.5*Math.sin(frame*0.35),0,7);ctx.lineWidth=1;ctx.strokeStyle='rgba(120,220,255,.55)';ctx.stroke()}
+ if(fireballs.length){ctx.fillStyle='#ffb03a';for(let f of fireballs){ctx.fillRect(Math.round(f.x)-1,Math.round(f.y)-1,3,3)}ctx.fillStyle='#fff3b0';for(let f of fireballs)ctx.fillRect(Math.round(f.x),Math.round(f.y),1,1)}
+ if(spells.bolt&&frame<=spells.bolt.until){ctx.lineCap='round';for(let pass=0;pass<2;pass++){ctx.beginPath();ctx.lineWidth=pass===0?3:1.2;ctx.strokeStyle=pass===0?'rgba(120,190,255,.55)':'rgba(255,255,240,.98)';
+   for(let s of spells.bolt.segs){ctx.moveTo(s[0][0],s[0][1]);for(let k=1;k<s.length;k++)ctx.lineTo(s[k][0],s[k][1])}ctx.stroke()}}
+ document.getElementById('stats').textContent=`Particles: ${cnt.toLocaleString()} · Frame: ${frame}`;
 }

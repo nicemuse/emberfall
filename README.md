@@ -4,11 +4,11 @@
 [![rank](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/nicemuse/emberfall/rank.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
 [![reward](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/nicemuse/emberfall/reward.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
 
-# EMBERFALL — a physics sandbox with 29 elements, water in 3 states, lava eruptions, acid, gunpowder and fireworks
+# EMBERFALL — a living ecosystem sandbox: 29 elements, a full water cycle, and 4 spells — lightning, black hole, gale and fire rain
 
 An entry in the make.fun bounty [Make the best physics sandbox game](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300).
 
-A falling-sand physics sandbox as plain static files. No libraries, no assets, no network requests — serve the `game/` folder with any static server (or open `game/index.html`) in a desktop browser, online or offline.
+A falling-sand physics sandbox as plain static files — a living ecosystem (water cycling through ice, liquid and steam, lava, acid, growing plants, structural gravity so buildings stand and fall as one body) plus four spell tools: Lightning, Black Hole, Gale and Fire Rain. No libraries, no assets, no network requests — serve the `game/` folder with any static server (or open `game/index.html`) in a desktop browser, online or offline.
 
 ## Run it
 

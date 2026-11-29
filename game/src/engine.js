@@ -29,12 +29,13 @@ function recountClouds(){cloudTotal=0;for(let i=0;i<N;i++)if(type[i]===29)cloudT
 const idx=(x,y)=>y*W+x, inb=(x,y)=>x>=0&&x<W&&y>=0&&y<H;
 function set(x,y,t,tmp,lf){x=Math.round(x);y=Math.round(y);if(!inb(x,y))return;let i=idx(x,y);if(SOLIDB[t]||SOLIDB[type[i]]){structDirty=1;let dx=i%W,dy=(i/W)|0;if(dx<dgX0)dgX0=dx;if(dx>dgX1)dgX1=dx;if(dy<dgY0)dgY0=dy;if(dy>dgY1)dgY1=dy}type[i]=t;temp[i]=tmp!==undefined?tmp:(t===15?1200:t===19?800:t===5||t===11?-8:t===17?110:(t===12||t===13||t===14||t===16)?20:AMBIENT[y]);life[i]=lf||0;aux[i]=Math.random()*7|0;vx[i]=0;vy[i]=0;fx[i]=0;fy[i]=0} // placed solids start at the local air temperature (R6-2); liquids keep their natural 20 C so a high waterfall source never freezes on the spot
 function clearCell(x,y){x=Math.round(x);y=Math.round(y);if(!inb(x,y))return;let i=idx(x,y);if(SOLIDB[type[i]]){structDirty=1;let dx=i%W,dy=(i/W)|0;if(dx<dgX0)dgX0=dx;if(dx>dgX1)dgX1=dx;if(dy<dgY0)dgY0=dy;if(dy>dgY1)dgY1=dy}type[i]=0;temp[i]=AMBIENT[y];life[i]=0;vx[i]=0;vy[i]=0;fx[i]=0;fy[i]=0}
-function swap(a,b){let t=type[a];type[a]=type[b];type[b]=t;let tt=temp[a];temp[a]=temp[b];temp[b]=tt;let l=life[a];life[a]=life[b];life[b]=l;let au=aux[a];aux[a]=aux[b];aux[b]=au;let f=vx[a];vx[a]=vx[b];vx[b]=f;f=vy[a];vy[a]=vy[b];vy[b]=f;f=fx[a];fx[a]=fx[b];fx[b]=f;f=fy[a];fy[a]=fy[b];fy[b]=f}
+function swap(a,b){let t=type[a];type[a]=type[b];type[b]=t;let tt=temp[a];temp[a]=temp[b];temp[b]=tt;let l=life[a];life[a]=life[b];life[b]=l;let au=aux[a];aux[a]=aux[b];aux[b]=au;let f=vx[a];vx[a]=vx[b];vx[b]=f;f=vy[a];vy[a]=vy[b];vy[b]=f;f=fx[a];fx[a]=fx[b];fx[b]=f;f=fy[a];fy[a]=fy[b];fy[b]=f;
+ if(type[a]===0)temp[a]=AMBIENT[(a/W)|0];if(type[b]===0)temp[b]=AMBIENT[(b/W)|0]} // R10-A4: air temperature belongs to the PLACE, not the parcel — a particle that moves vertically must not leave the destination row's ambient behind in the cell it vacated, or "empty" cells drift off their row's temperature and the heat view smears
 function tryMove(x,y,nx,ny){if(!inb(nx,ny))return false;let a=idx(x,y),b=idx(nx,ny);if(upd[b])return false;if(type[b]===0){swap(a,b);upd[b]=1;return true}
  if((LIQUID.has(type[b])||GAS.has(type[b]))&&(DENS[type[a]]||0)>(DENS[type[b]]||0)){swap(a,b);upd[b]=1;return true}return false}
 let boomsThisStep=0;const boomQueue=[]; // explosions past the per-step cap are queued for the next steps instead of being silently dropped (P2-1), so chain detonations always finish
 function explode(cx,cy,r,power){if(boomsThisStep>=10){if(boomQueue.length<40)boomQueue.push([cx,cy,r,power]);return}doExplode(cx,cy,r,power)}
-function doExplode(cx,cy,r,power){boomsThisStep++;for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(!inb(x,y))continue;let d=Math.hypot(x-cx,y-cy);if(d>r)continue;let i=idx(x,y),t=type[i];if(t===1||t===6)continue;if(t===3&&Math.random()<.6)continue;let p=1-d/r;if(Math.random()<p*power){if(Math.random()<.35)set(x,y,E.FIRE,900,20+Math.random()*30);else if(Math.random()<.25)set(x,y,E.SMOKE,300,60);else clearCell(x,y);temp[i]=600}}}
+function doExplode(cx,cy,r,power){boomsThisStep++;for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(!inb(x,y))continue;let d=Math.hypot(x-cx,y-cy);if(d>r)continue;let i=idx(x,y),t=type[i];if(t===1||t===6)continue;if(t===3&&Math.random()<.6)continue;let p=1-d/r;if(Math.random()<p*power){if(Math.random()<.35)set(x,y,E.FIRE,900,20+Math.random()*30);else if(Math.random()<.25)set(x,y,E.SMOKE,300,60);else clearCell(x,y)}}} // R10-A4: no residual 600 C stamped on the cell afterwards — a cell the blast emptied keeps the ambient temperature clearCell gave it, so the heat view no longer shows hot air where the explosion passed
 function ballisticCount(){let n=0;for(let i=0;i<N;i++)if(type[i]===24&&(vx[i]||vy[i]))n++;return n}
 function explodeFirework(x,y){ // velocity-based burst (R4-3): three concentric rings, 200 sparks, placed as EXACT left-right mirror pairs with no random jitter — the opening instant is perfectly symmetric, and each ring's sparks sit ON the circle's line (dense enough to read as a line, not a dot cloud). After the opening, gravity takes them as before; fading trails are drawn in render.js
  let hue=Math.random()*6|0;const rings=[{n:84,sp:1.9,r:13},{n:64,sp:1.25,r:10},{n:52,sp:0.7,r:7}]; // spawn radii sized so the ring's circumference can actually hold its sparks (a radius-2 ring fits ~16 cells, not 84 — tight rings silently stacked and overwrote most sparks)
@@ -54,6 +55,98 @@ function moveBallistic(x,y,i){ // one step of free flight for a spark with veloc
  while(fy[i]>=1||fy[i]<=-1){let d=fy[i]>0?1:-1,ni=idx(cx,cy+d);if(inb(cx,cy+d)&&(type[ni]===0||GAS.has(type[ni]))){swap(i,ni);upd[ni]=1;fy[ni]-=d;cy+=d;i=ni}else{vy[i]=0;fy[i]=0;break}}
  if(vx[i]*vx[i]+vy[i]*vy[i]<0.02){vx[i]=0;vy[i]=0;fx[i]=0;fy[i]=0;return false} return true}
 function ignite(x,y){if(!inb(x,y))return;let i=idx(x,y),t=type[i];if(t===10){explode(x,y,10,1)}else if(t===21){explode(x,y,20,1.2)}else if(t===13||t===2||t===22){set(x,y,E.FIRE,800,40)}else if(t===20){life[i]=Math.min(life[i],3)}}
+/* ---- R10-C: the four spells. They are TOOLS, not elements: the roster stays
+   at 29 and react()/transitions() keep their shape. Lightning is a one-shot
+   that writes heat, phase changes and sparks into the grid and leaves a
+   polyline in spells.bolt for render.js to flash for a frame or two; the
+   black hole and the fire rain keep small state objects here and act once
+   per step() through spellStep(); the gale is a direct brush action. ---- */
+let spells={bolt:null,hole:null,rain:null};
+let fireballs=[];
+function resetSpells(){spells={bolt:null,hole:null,rain:null};fireballs=[]}
+function surfaceAt(x){for(let y=0;y<H;y++){let t=type[idx(x,y)];if(t!==0&&!GAS.has(t))return y}return H-1}
+function castLightning(x,y){ // R10-C7: a branched strike from the sky to the surface of the clicked column. One click, one bolt
+ x=Math.max(2,Math.min(W-3,Math.round(x)));let gy=surfaceAt(x),topY=Math.max(0,gy-58);
+ let segs=[],path=[],px=x;
+ for(let yy=topY;yy<=gy;yy++){path.push([px,yy]);if(yy<gy&&Math.random()<.45)px+=Math.random()<.5?-1:1;if(px<x-1)px++;if(px>x+1)px--;px=Math.max(1,Math.min(W-2,px))}
+ segs.push(path);
+ let nb=2+(Math.random()<.5?1:0); // branches fork off the main channel and grope downward
+ for(let b=0;b<nb;b++){let s0=path[(path.length*(0.3+Math.random()*0.4))|0];if(!s0)continue;let bp=[[s0[0],s0[1]]],bx=s0[0],by=s0[1],dir=Math.random()<.5?-1:1,len=8+Math.random()*10;
+  for(let k=0;k<len;k++){by++;bx+=dir+(Math.random()<.4?(Math.random()<.5?-1:1):0);if(!inb(bx,by))break;bp.push([bx,by])}
+  segs.push(bp)}
+ for(let s of segs)for(let c of s){if(!inb(c[0],c[1]))continue;let i=idx(c[0],c[1]);if(type[i]===3)temp[i]=Math.min(1250,temp[i]+800);else if(type[i])temp[i]=Math.min(1250,temp[i]+500)} // the channel superheats what it touches; metal takes the pulse deepest
+ for(let yy=gy-4;yy<=gy+4;yy++)for(let xx=x-4;xx<=x+4;xx++){if(!inb(xx,yy)||Math.hypot(xx-x,yy-gy)>4.5)continue;let i=idx(xx,yy),t=type[i];
+  if(t===2||t===22||t===13||t===10||t===21)ignite(xx,yy); // wood, plant, oil catch; gunpowder and bombs go up through the usual chain
+  else if(t===12||t===16)set(xx,yy,E.STEAM,150,90); // water flash-boils
+  else if((t===7||t===8)&&Math.random()<.3)set(xx,yy,E.GLASS,500); // sand and dirt fuse into lightning glass
+  else if(t===3){temp[i]=Math.min(1250,temp[i]+800);for(let d of[[1,0],[-1,0],[0,1],[0,-1]]){let nx=xx+d[0],ny=yy+d[1];if(inb(nx,ny))temp[idx(nx,ny)]+=300}}} // metal conducts the strike into its neighbours
+ for(let k=0;k<14;k++){let sx=x+(Math.random()*5|0)-2,sy=gy-1-(Math.random()*3|0);if(inb(sx,sy)&&(type[idx(sx,sy)]===0||GAS.has(type[idx(sx,sy)]))){set(sx,sy,E.SPARK,120,30+Math.random()*20);let i=idx(sx,sy);vx[i]=(Math.random()-0.5)*1.6;vy[i]=-Math.random()*1.2}}
+ spells.bolt={segs:segs,until:frame+2}; // render.js flashes the polyline for a frame or two, then it is gone — lightning does not linger
+}
+const HOLE_R=14,HOLE_LIFE=240;
+const HOLE_TAKE=new Set([...POWDER,...LIQUID,...GAS,29]); // solids are exempt; cloud (29) is vapour, so the hole drinks it too
+function castBlackHole(x,y){ // R10-C8: a placed field, one at a time. The affected-cell list is computed ONCE here and reused every step — no per-frame world scan
+ if(spells.hole)novaHole(); // replacing a live hole detonates it first: what it ate is never silently lost
+ let cells=[];
+ for(let dy=-HOLE_R;dy<=HOLE_R;dy++)for(let dx=-HOLE_R;dx<=HOLE_R;dx++){let d2=dx*dx+dy*dy;if(d2<=HOLE_R*HOLE_R)cells.push([dx,dy,d2])}
+ cells.sort((a,b)=>a[2]-b[2]); // innermost first, so the core clears space for the spiral behind it
+ spells.hole={x:Math.round(x),y:Math.round(y),until:frame+HOLE_LIFE,cells:cells,counts:{}};
+}
+function novaHole(){let h=spells.hole;if(!h)return;spells.hole=null;
+ const TRANSMUTE={12:17,16:17,17:24,18:24,19:24,29:11,13:19,10:24}; // what the hole ate returns CHANGED: water and salt water as steam, steam/smoke/fire as sparks, cloud as snow, oil as flame, gunpowder as sparks. Sand, dirt, salt, snow, acid and lava return as themselves
+ let out=[];
+ for(let k in h.counts){let t=+k,nt=TRANSMUTE[t]!==undefined?TRANSMUTE[t]:t;for(let n=0;n<h.counts[k];n++)out.push(nt)}
+ let placed=0;
+ for(let t of out){if(placed>=420)break;
+  for(let tries=0;tries<8;tries++){let a=Math.random()*Math.PI*2,r=3+Math.random()*(HOLE_R+7),xx=h.x+Math.round(Math.cos(a)*r),yy=h.y+Math.round(Math.sin(a)*r);
+   if(inb(xx,yy)&&(type[idx(xx,yy)]===0||GAS.has(type[idx(xx,yy)]))){set(xx,yy,t);placed++;break}}}
+ for(let k=0;k<26;k++){let a=k/26*Math.PI*2,xx=h.x+Math.round(Math.cos(a)*(HOLE_R+2)),yy=h.y+Math.round(Math.sin(a)*(HOLE_R+2)); // a ring of sparks carries the nova visually even when the hole ate little
+  if(inb(xx,yy)&&type[idx(xx,yy)]===0){set(xx,yy,E.SPARK,120,40);let i=idx(xx,yy);vx[i]=Math.cos(a)*1.1;vy[i]=Math.sin(a)*1.1}}
+}
+function holeStep(){let h=spells.hole;if(!h)return;
+ if(frame>=h.until){novaHole();return}
+ for(let c of h.cells){let x=h.x+c[0],y=h.y+c[1];if(!inb(x,y))continue;let i=idx(x,y),t=type[i];if(!HOLE_TAKE.has(t))continue;
+  if(c[2]<=4){h.counts[t]=(h.counts[t]||0)+1;clearCell(x,y);continue} // reached the core: absorbed, and counted by kind for the nova
+  if(Math.random()<0.45)continue; // a stately spiral, not a teleport: each particle steps inward on a little over half the ticks
+  let len=Math.sqrt(c[2]),ux=-c[0]/len,uy=-c[1]/len;
+  let sx=Math.round(ux*0.72-uy*0.72),sy=Math.round(uy*0.72+ux*0.72); // inward + tangential = the spiral
+  if(sx===0&&sy===0)sx=ux>0?1:-1;
+  let nx=x+sx,ny=y+sy;if(!inb(nx,ny))continue;let j=idx(nx,ny),tt=type[j];
+  if(tt===0||(GAS.has(tt)&&(POWDER.has(t)||LIQUID.has(t))))swap(i,j)} // powders and liquids also sink through vapour on their way in
+}
+function castFireRain(x,y){spells.rain={x:Math.round(x),y:Math.round(y),until:frame+90}} // R10-C10: ~90 frames of fireballs over a ~30-cell radius
+function fireballImpact(cx,cy){ // small and direct: resolved here, never through the explosion queue, so a sky full of fireballs cannot flood the per-step explosion cap
+ for(let y=cy-4;y<=cy+4;y++)for(let x=cx-4;x<=cx+4;x++){if(!inb(x,y))continue;let d=Math.hypot(x-cx,y-cy);if(d>4.5)continue;let i=idx(x,y),t=type[i];
+  if(t===5||t===11){set(x,y,E.WATER,5);continue} // snow and ice melt on the spot
+  if(t===2||t===22||t===13||t===10||t===21){ignite(x,y);continue}
+  if(t===1||t===6)continue;
+  if(d<2.5&&Math.random()<0.5)clearCell(x,y)}
+ for(let k=0;k<3;k++){let x=cx+(Math.random()*3|0)-1,y=cy-1;if(inb(x,y)&&type[idx(x,y)]===0)set(x,y,E.FIRE,800,25)}
+}
+function rainStep(){let r=spells.rain;
+ if(r){if(frame>=r.until)spells.rain=null;
+  else for(let k=0;k<2;k++){if(fireballs.length<42)fireballs.push({x:r.x+(Math.random()*61-30),y:Math.max(0,r.y-40-Math.random()*10),vx:(Math.random()-0.5)*0.3,vy:1.2+Math.random()*0.6})}}
+ for(let n=fireballs.length-1;n>=0;n--){let f=fireballs[n];f.vy+=0.09;f.x+=f.vx;f.y+=f.vy;
+  let cx=Math.round(f.x),cy=Math.round(f.y);
+  if(cy>=H-1){fireballs.splice(n,1);fireballImpact(cx,H-1);continue}
+  if(!inb(cx,cy)){fireballs.splice(n,1);continue}
+  let t=type[idx(cx,cy)];
+  if(t!==0&&!GAS.has(t)){fireballs.splice(n,1);fireballImpact(cx,cy)}}
+}
+function applyGale(cx,cy,r,dir){ // R10-C9: the Wind tool's stronger sibling, cast by dragging. Gases, snow, sparks and clouds are shoved up to 5 cells sideways; liquid surfaces ripple; fire itself never moves, but fuel beside a fire catches more readily. A cloud can be herded across the sky and made to rain somewhere else — weather control
+ dir=dir<0?-1:1;
+ for(let y=cy-r;y<=cy+r;y++)for(let xi=0;xi<=2*r;xi++){let x=dir>0?cx+r-xi:cx-r+xi; // walk AGAINST the push, so a shoved cell is not met again and chain-shoved in the same pass
+  if(!inb(x,y)||Math.hypot(x-cx,y-cy)>r)continue;let i=idx(x,y),t=type[i];
+  if((GAS.has(t)&&t!==19)||t===11||t===24||t===29){
+   let nx=x;for(let s=0;s<5;s++){let tx2=nx+dir;if(!inb(tx2,y)||type[idx(tx2,y)]!==0)break;nx=tx2}
+   if(nx!==x)swap(i,idx(nx,y));continue}
+  if(LIQUID.has(t)){
+   if(y>0&&(type[idx(x,y-1)]===0||GAS.has(type[idx(x,y-1)]))&&Math.random()<0.35){let nx=x+dir*(1+(Math.random()<0.4?1:0));if(inb(nx,y)&&type[idx(nx,y)]===0)swap(i,idx(nx,y))}continue}
+  if((t===2||t===13||t===22||t===10)&&Math.random()<0.06){
+   let nearFire=false;for(let d of[[1,0],[-1,0],[0,1],[0,-1]])if(inb(x+d[0],y+d[1])&&type[idx(x+d[0],y+d[1])]===19)nearFire=true;
+   if(nearFire)ignite(x,y)}}
+}
+function spellStep(){holeStep();rainStep()}
 const INERT=new Set([1,6,7,8,23]); // wall, brick, sand, dirt, stone: no reactions of their own (other elements react with them), so step() skips their react() — a big saving on terrain-heavy screens
 function react(x,y){let i=idx(x,y),t=type[i];if(!t)return;
  // ignition scan: any hot neighbour heats / ignites flammables & explosives reliably
@@ -84,7 +177,9 @@ function react(x,y){let i=idx(x,y),t=type[i];if(!t)return;
  if(nt===19&&t===10&&Math.random()<.3)explode(x,y,11,1);
  if(nt===19&&t===21&&Math.random()<.2)explode(x,y,20,1.2);
 }
+const NO_PHASE=new Set([1,3,6,7,8,9,14,20,21,23,24]); // R10-B5: wall, metal, brick, sand, dirt, salt, acid, firework, bomb, stone, spark — no phase change, no ignition threshold and no special temperature model in transitions(); for these types the function below would run the whole branch chain, fire nothing, and apply only the generic ambient relax. Doing exactly that relax here and returning early is behaviour-identical (the regression suite's behaviour checks cover it) and skips the chain for the most common cells in the world (terrain)
 function transitions(x,y){let i=idx(x,y),t=type[i],T=temp[i];
+ if(NO_PHASE.has(t)){temp[i]+=(AMBIENT[y]-T)*0.002;return}
  if(t===29){ // CLOUD (R7-4): holds sub-zero cold like ice does; heated past freezing it turns to ice IN PLACE (keeping its heat, so the ice soon melts again — rain); a fully packed 5x5 heart of cloud is compressed into ice too
   temp[i]+=(Math.min(AMBIENT[y],-2)-T)*0.02;
   if(T>2){type[i]=E.ICE;markStruct(x,y);return}
@@ -103,8 +198,8 @@ function transitions(x,y){let i=idx(x,y),t=type[i],T=temp[i];
  else if(t===4&&T>900)set(x,y,E.LAVA,1000);
  else if(t===2&&T>320)set(x,y,E.FIRE,800,50); else if(t===13&&T>220)set(x,y,E.FIRE,800,50);
  else if(t===10&&T>170)explode(x,y,11,1); else if(t===22&&T>280)set(x,y,E.FIRE,800,40);
- // cooling toward ambient slowly for non-lava; ice/snow are cold stores and hold their cold
- if(t===5||t===11) temp[i]+=(-8-T)*0.002; else if(t!==15&&t!==19) temp[i]+=(AMBIENT[y]-T)*0.002; // relax toward the air temperature AT THIS HEIGHT (R6-2), not a global 20 C — this is what used to warm the clouds' glass cores until the ice melted
+ // cooling toward ambient slowly for non-lava; ice/snow are cold stores and hold their cold. CLOUD is exempt (R10-A3): it already relaxes toward its own sub-zero pin in the branch above, and applying this generic relax as well pulled it toward the (possibly warm) ambient a second time — the double relaxation kept low clouds hovering near 0 C instead of holding their designed sub-zero cold
+ if(t===5||t===11) temp[i]+=(-8-T)*0.002; else if(t!==15&&t!==19&&t!==29) temp[i]+=(AMBIENT[y]-T)*0.002; // relax toward the air temperature AT THIS HEIGHT (R6-2), not a global 20 C — this is what used to warm the clouds' glass cores until the ice melted
  if(t===15){ // lava heat model (P2-2): a cell buried in lava (2+ lava neighbours) is held molten by the mass around it; surface and isolated lava loses heat and crusts into stone below 650 C — no more blanket re-pin, so cooling is a real path
    let ln=0;for(let d of[[1,0],[-1,0],[0,1],[0,-1]]){let nx=x+d[0],ny=y+d[1];if(inb(nx,ny)&&type[idx(nx,ny)]===15)ln++}
    if(ln>=2)temp[i]=1150+Math.random()*100; else {temp[i]-=2.2; if(temp[i]<650){type[i]=E.STONE;markStruct(x,y)}}}
@@ -112,14 +207,16 @@ function transitions(x,y){let i=idx(x,y),t=type[i],T=temp[i];
 }
 const SOLIDB=new Uint8Array(256); SOLID.forEach(v=>SOLIDB[v]=1);
 const supArr=new Uint8Array(N),gravSeen=new Uint8Array(N),compMark=new Uint8Array(N);
+let needFull=false; // R10-A2: set by a windowed pass that deferred an edge-touching component; step() then runs a full pass on the next gravity tick
 function gravityStep(full){ // structural gravity for solid blocks (R7-3), run every few frames: flood support from the bedrock band and from anything resting on powder (powders always count as ground — they settle themselves); support spreads through touching solids, so a house, a dam or a boiler stands as one body. Any solid component the flood cannot reach drops one cell per pass as a rigid body until it lands. Since R8-2, PLANT is included like any other material: vegetation whose ground gives way comes down with it
- supArr.fill(0); const stack=[]; const solids=[];
- // windowed pass: when the structural change is localised, only that region (plus a margin) is re-evaluated, and solids on the window's edge count as anchored — a blast under one corner of a house costs a neighbourhood scan, not a world scan. Direct calls (tests) and the slow backstop use the full pass
+ const stack=[]; const solids=[];
+ // windowed pass: when the structural change is localised, only that region (plus a margin) is re-evaluated — a blast under one corner of a house costs a neighbourhood scan, not a world scan. Direct calls (tests) and the slow backstop use the full pass
  let wx0=0,wy0=0,wx1=W-1,wy1=H-1;
  if(!full&&dgX1>=0){let mx0=Math.max(0,dgX0-24),my0=Math.max(0,dgY0-24),mx1=Math.min(W-1,dgX1+24),my1=Math.min(H-1,dgY1+24);
   if((mx1-mx0+1)*(my1-my0+1)<N*0.6){wx0=mx0;wy0=my0;wx1=mx1;wy1=my1}}
+ for(let y=wy0;y<=wy1;y++)supArr.fill(0,y*W+wx0,y*W+wx1+1); // R10-B6: clear only the rows and columns this pass actually uses, not all N cells
  for(let y=wy0;y<=wy1;y++)for(let x=wx0;x<=wx1;x++){let i=y*W+x;let t=type[i];if(!SOLIDB[t])continue;solids.push(i);
-  if(y>=H-8||(y+1<H&&POWDER.has(type[i+W]))||x===wx0||x===wx1||y===wy0||y===wy1){supArr[i]=1;stack.push(i)}}
+  if(y>=H-8||(y+1<H&&POWDER.has(type[i+W]))||x===0||x===W-1||y===0||y===H-1){supArr[i]=1;stack.push(i)}} // R10-A2: only the WORLD's edges anchor a solid (a structure can lean on the border of the world itself). A window's interior edges no longer anchor: they used to hold up any long structure that merely crossed the scan window, so a bridge whose footing was cut outside the window never fell
  while(stack.length){let i=stack.pop(),x=i%W,y=(i/W)|0;
   if(x>wx0&&SOLIDB[type[i-1]]&&!supArr[i-1]){supArr[i-1]=1;stack.push(i-1)}
   if(x<wx1&&SOLIDB[type[i+1]]&&!supArr[i+1]){supArr[i+1]=1;stack.push(i+1)}
@@ -136,16 +233,18 @@ function gravityStep(full){ // structural gravity for solid blocks (R7-3), run e
   let sagCells=[];
   for(let si=0;si<solids.length;si++){let i=solids[si];if(type[i]===22&&!woodLinked[i]&&i+W<N&&type[i+W]===0)sagCells.push(i)}
   sagCells.sort((a,b)=>b-a); // bottom rows first, so a settling mat stacks instead of swapping through itself
-  for(let i of sagCells){if(type[i]===22&&type[i+W]===0){let t0=temp[i],l0=life[i],a0=aux[i];type[i]=0;
+  for(let i of sagCells){if(type[i]===22&&type[i+W]===0){let t0=temp[i],l0=life[i],a0=aux[i];type[i]=0;temp[i]=AMBIENT[(i/W)|0]; // R10-A4: a vacated cell is air at the local ambient temperature, never a hot ghost of what left it
    type[i+W]=22;temp[i+W]=t0;life[i+W]=l0;aux[i+W]=a0;vx[i+W]=0;vy[i+W]=0;fx[i+W]=0;fy[i+W]=0;gravActive=true}}}
  const comps=[],seenList=[];
  for(let si=0;si<solids.length;si++){let i=solids[si];if(supArr[i]||gravSeen[i])continue;
-  let cells=[],q=[i],bottom=0;gravSeen[i]=1;seenList.push(i);
+  let cells=[],q=[i],bottom=0,edge=false;gravSeen[i]=1;seenList.push(i);
   while(q.length){let c=q.pop();cells.push(c);let cy=(c/W)|0;if(cy>bottom)bottom=cy;let cx=c%W;
+   if((cx===wx0&&wx0>0)||(cx===wx1&&wx1<W-1)||(cy===wy0&&wy0>0)||(cy===wy1&&wy1<H-1))edge=true; // the component runs off the scan window through an interior edge: its support may live outside, so this pass cannot judge it
    if(cx>wx0&&SOLIDB[type[c-1]]&&!supArr[c-1]&&!gravSeen[c-1]){gravSeen[c-1]=1;seenList.push(c-1);q.push(c-1)}
    if(cx<wx1&&SOLIDB[type[c+1]]&&!supArr[c+1]&&!gravSeen[c+1]){gravSeen[c+1]=1;seenList.push(c+1);q.push(c+1)}
    if(cy>wy0&&SOLIDB[type[c-W]]&&!supArr[c-W]&&!gravSeen[c-W]){gravSeen[c-W]=1;seenList.push(c-W);q.push(c-W)}
    if(cy<wy1&&SOLIDB[type[c+W]]&&!supArr[c+W]&&!gravSeen[c+W]){gravSeen[c+W]=1;seenList.push(c+W);q.push(c+W)}}
+  if(edge&&!full){needFull=true;continue} // R10-A2: defer edge-touching components to a full pass, which sees their whole body and their real support — a severed bridge spanning the window is dropped by that pass, an intact one is held by it
   comps.push({cells:cells,bottom:bottom})}
  for(let i of seenList)gravSeen[i]=0;
  comps.sort((a,b)=>b.bottom-a.bottom); // lowest components move first, so stacked debris cascades instead of interpenetrating
@@ -155,20 +254,21 @@ function gravityStep(full){ // structural gravity for solid blocks (R7-3), run e
   let ok=true;
   for(let c of cells){let below=c+W;if(below>=N||(type[below]!==0&&type[below]!==29&&!compMark[below])){ok=false;break}}
   if(ok){let data=cells.map(c=>[type[c],temp[c],life[c],aux[c]]);
-   let swaps=[]; // cloud cells in the way are pushed UP into the vacated cells (R7-4): ice formed inside a cloud sinks through it instead of lodging in the vapour
-   for(let c of cells){if(type[c+W]===29)swaps.push(c)}
-   for(let c of cells)type[c]=0;
+   let swaps=[]; // cloud cells in the way are pushed UP into the vacated cells (R7-4): ice formed inside a cloud sinks through it instead of lodging in the vapour. The cloud keeps its OWN temperature (R10-A3): set() would respawn it at the row's ambient — warm air — and the cloud would lose the sub-zero cold it is designed to hold
+   for(let c of cells){if(type[c+W]===29)swaps.push([c,temp[c+W]])}
+   for(let c of cells){type[c]=0;temp[c]=AMBIENT[(c/W)|0]} // R10-A4: as in the sag sweep — falling debris must not leave its heat behind in the air it vacated
    cells.forEach((c,k)=>{let d=c+W;type[d]=data[k][0];temp[d]=data[k][1];life[d]=data[k][2];aux[d]=data[k][3];vx[d]=0;vy[d]=0;fx[d]=0;fy[d]=0});
-   for(let c of swaps)if(type[c]===0)set(c,(c/W)|0,29);movedComps++}
+   for(let s of swaps)if(type[s[0]]===0)set(s[0],(s[0]/W)|0,29,s[1]);movedComps++}
   for(let c of cells)compMark[c]=0}
  gravActive=movedComps>0; structDirty=0; dgX0=1e9;dgY0=1e9;dgX1=-1;dgY1=-1;
 }
 function step(){
  upd.fill(0); boomsThisStep=0; frame++;
- if(frame%5===0&&(structDirty||gravActive))gravityStep(false);else if(frame%120===0)gravityStep(true); // 2-second backstop (R8-2): settling powder can strand vegetation without ever touching a solid — the backstop bounds how long grass or debris can hover before the next full pass // throttled structural pass (R7-3): runs when solids changed, with a slow backstop for support lost to erosion; 1 cell per pass = a crumbling fall, not a teleport
+ if(frame%5===0&&(structDirty||gravActive||needFull)){gravityStep(needFull);needFull=false}else if(frame%120===0)gravityStep(true); // 2-second backstop (R8-2): settling powder can strand vegetation without ever touching a solid — the backstop bounds how long grass or debris can hover before the next full pass // throttled structural pass (R7-3): runs when solids changed, with a slow backstop for support lost to erosion; 1 cell per pass = a crumbling fall, not a teleport
  while(boomQueue.length&&boomsThisStep<10){let q=boomQueue.shift();doExplode(q[0],q[1],q[2],q[3])} // drain last step's overflow explosions first (P2-1)
  // emitters
  for(let e of emitters){for(let k=0;k<e.rate;k++){let x=e.x+(Math.random()*e.w|0),y=e.y;if(inb(x,y)&&(type[idx(x,y)]===0||LIQUID.has(type[idx(x,y)])))set(x,y,e.t)}}
+ spellStep(); // R10-C: an active black hole pulls and an active fire rain falls, once per tick
  if(frame%150===0&&emitters.some(e=>e.fw)&&ballisticCount()<400){launchFirework();launchFirework()} // cap simultaneous bursts at ~3 (R2-4): skip the auto-launch while two bursts' sparks are still flying
  // bottom-up for falling, but gases handled in same pass with upd guard
  for(let y=H-1;y>=0;y--){let ltr=(frame+y)%2===0;
@@ -202,7 +302,8 @@ function step(){
        // fire sitting on fuel stays and burns instead of drifting away, so a single spark reliably ignites gunpowder, wood, oil and plants below
        if(inb(x,y+1)&&[10,21,2,13,22].includes(type[idx(x,y+1)])&&Math.random()<.85)continue;
        // spread to flammables handled in react; rise
-     } else {life[i]--; if(life[i]<-400){clearCell(x,y);continue}}
+     } else if(t===17){life[i]--; if(life[i]<=-160){clearCell(x,y);continue}} // R10-A1: steam has a hard lifespan (created at 60-90, gone by -160: at most ~250 steps). Steam that reaches the cold layer still turns to cloud long before that, and steam that condenses still rains — but steam trapped somewhere warm, reheated by conduction and never condensing, now dissipates instead of drifting forever, so a long run always converges to zero stray steam
+     else {life[i]--; if(life[i]<-400){clearCell(x,y);continue}}
      if(tryMove(x,y,x,y-1))continue; let d=Math.random()<.5?-1:1; if(tryMove(x,y,x+d,y-1))continue; if(tryMove(x,y,x-d,y-1))continue; if(tryMove(x,y,x+d,y))continue; if(tryMove(x,y,x-d,y))continue; continue}
   }}
 }
