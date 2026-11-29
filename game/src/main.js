@@ -10,7 +10,7 @@ let selected=12,playing=true,brush=6,mouse={x:0,y:0,down:false,rdown:false,px:0,
 const cats=["Solids","Powders","Liquids","Gases","Special","Tools"];let curCat="Liquids";
 const tabsEl=document.getElementById('tabs'),chipsEl=document.getElementById('chips');
 cats.forEach(cat=>{let b=document.createElement('button');b.textContent=cat;if(cat===curCat)b.className='active';b.onclick=()=>{curCat=cat;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.textContent===cat));drawChips()};tabsEl.appendChild(b)});
-function drawChips(){chipsEl.innerHTML='';DEFS.filter(d=>d.cat===curCat&&d.id!==0).forEach(d=>{let b=document.createElement('button');b.className='chip'+(selected===d.id?' sel':'');b.innerHTML=`<span class="sw" style="background:rgb(${d.col.join(',')})"></span>${d.name}`;b.onclick=()=>{selected=d.id;drawChips()};chipsEl.appendChild(b)})}
+function drawChips(){chipsEl.innerHTML='';DEFS.filter(d=>d.cat===curCat&&d.id!==0).forEach(d=>{let b=document.createElement('button');b.className='chip'+(selected===d.id?' sel':'')+(d.tool?' spell':'');b.innerHTML=`<span class="sw" style="background:rgb(${d.col.join(',')})"></span>${d.name}${d.tool?'<span class="spell-badge">SPELL</span>':''}`;b.onclick=()=>{selected=d.id;drawChips()};chipsEl.appendChild(b)})} // R11: the four spells wear a violet border and a SPELL badge — keyed on the tool field, because the Special tab also holds five ordinary late-added elements (Firework, Bomb, Plant, Stone, Spark) that must NOT be badged
 drawChips();
 // always-visible legend of the whole roster — 29 elements & tools plus the 4 spells (shows everything in any screenshot)
 document.getElementById('legend').innerHTML=DEFS.filter(d=>d.id>0).map(d=>`<span><span class="sw" style="background:rgb(${d.col.join(',')})"></span>${d.name}</span>`).join('');
@@ -57,7 +57,14 @@ if(!location.hash){explodeFirework(305,52);explodeFirework(195,30)} // two burst
 for(let k=0;k<15;k++)step();
 if(location.hash.includes('boom')&&!location.hash.includes('before')){explode(150,232,17,1.3);explode(330,236,13,1.1);
  for(let k=0;k<150;k++)step()} // the after shot runs the ignition forward: the chain needs ~40-150 steps to climb the pyramids and drop the bridge, so the capture shows the collapse, not the first spark (R6-1)
-if(location.hash.includes('magic')){buildVolcano();for(let k=0;k<25;k++)step();castBlackHole(300,206);for(let k=0;k<45;k++)step();castLightning(430,150);playing=false} // R10-D12: the magic showcase — a black hole mid-swirl on the volcano's slope and a lightning strike on the right-hand tree, frozen on the strike frame (paused, so the bolt overlay stays lit) for the screenshot
+if(location.hash.includes('magic')&&!location.hash.includes('magic-bolt')&&!location.hash.includes('magic-vortex')){buildVolcano();for(let k=0;k<25;k++)step();castBlackHole(300,206);for(let k=0;k<45;k++)step();castLightning(430,150);playing=false} // R10-D12: the magic showcase — a black hole mid-swirl on the volcano's slope and a lightning strike on the right-hand tree, frozen on the strike frame (paused, so the bolt overlay stays lit) for the screenshot
+if(location.hash.includes('magic-bolt')){buildVolcano();for(let k=0;k<25;k++)step();castLightning(430,150);playing=false} // R11: the bolt alone — one strike on the right-hand tree, frozen on the flash frame (paused, so the overlay stays lit), with no black hole in the way
+if(location.hash.includes('magic-vortex')){buildVolcano();for(let k=0;k<25;k++)step();
+ // R11: a waterfall poured from the sky straight through the hole's disc — a hung pocket fails twice over (snow and water fall out of reach before the spiral catches them; dense cloud compresses to ice, melts, and falls too), but a falling stream keeps feeding the disc, and the spiral bends the stream visibly around the black disc
+ emitters.push({x:296,y:60,w:8,rate:4,t:E.WATER});
+ castBlackHole(300,130);
+ let vn=+(location.hash.match(/magic-vortex,(\d+)/)||[])[1]||30;for(let k=0;k<vn;k++)step();playing=false} // the step count rides in the hash (#magic-vortex,45): the vortex keeps tightening for ~240 frames, so the best-looking moment is found by capturing several counts
+if(location.hash.includes('special')){curCat='Special';document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.textContent==='Special'));drawChips()} // R11: open on the Special tab (highlight included), so a screenshot can prove the SPELL badges exist
 if(location.hash.includes('heat'))heatView=true;
 if(location.hash.includes('test')){ // self-test: paint every one of the 29 elements/tools in a row and run, so a screenshot proves each one works
  type.fill(0);emitters=[];rect(0,244,W,4,E.WALL);

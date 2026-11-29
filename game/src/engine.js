@@ -61,9 +61,9 @@ function ignite(x,y){if(!inb(x,y))return;let i=idx(x,y),t=type[i];if(t===10){exp
    polyline in spells.bolt for render.js to flash for a frame or two; the
    black hole and the fire rain keep small state objects here and act once
    per step() through spellStep(); the gale is a direct brush action. ---- */
-let spells={bolt:null,hole:null,rain:null};
+let spells={bolt:null,hole:null,rain:null,nova:null,stats:{absorbed:0,returned:0}}; // R11: nova is the multi-wave return of a detonated hole (its queue drains over successive waves); stats counts what the hole ate and what the nova gave back, so mass conservation is measurable
 let fireballs=[];
-function resetSpells(){spells={bolt:null,hole:null,rain:null};fireballs=[]}
+function resetSpells(){spells={bolt:null,hole:null,rain:null,nova:null,stats:{absorbed:0,returned:0}};fireballs=[]}
 function surfaceAt(x){for(let y=0;y<H;y++){let t=type[idx(x,y)];if(t!==0&&!GAS.has(t))return y}return H-1}
 function castLightning(x,y){ // R10-C7: a branched strike from the sky to the surface of the clicked column. One click, one bolt
  x=Math.max(2,Math.min(W-3,Math.round(x)));let gy=surfaceAt(x),topY=Math.max(0,gy-58);
@@ -93,20 +93,32 @@ function castBlackHole(x,y){ // R10-C8: a placed field, one at a time. The affec
  spells.hole={x:Math.round(x),y:Math.round(y),until:frame+HOLE_LIFE,cells:cells,counts:{}};
 }
 function novaHole(){let h=spells.hole;if(!h)return;spells.hole=null;
- const TRANSMUTE={12:17,16:17,17:24,18:24,19:24,29:11,13:19,10:24}; // what the hole ate returns CHANGED: water and salt water as steam, steam/smoke/fire as sparks, cloud as snow, oil as flame, gunpowder as sparks. Sand, dirt, salt, snow, acid and lava return as themselves
+ const TRANSMUTE={12:17,16:17,17:24,18:24,19:24,29:11,13:19,10:24,15:23}; // R11: what the hole ate returns CHANGED — water and salt water as steam, steam/smoke/fire as sparks, cloud as snow, oil as flame, gunpowder as sparks, and now lava as STONE (molten rock cools into solid rock: the same phase-change logic as water becoming steam, so lava is no longer the one thing that comes back unchanged). Sand, dirt, salt, snow and acid return as themselves
  let out=[];
  for(let k in h.counts){let t=+k,nt=TRANSMUTE[t]!==undefined?TRANSMUTE[t]:t;for(let n=0;n<h.counts[k];n++)out.push(nt)}
- let placed=0;
- for(let t of out){if(placed>=420)break;
-  for(let tries=0;tries<8;tries++){let a=Math.random()*Math.PI*2,r=3+Math.random()*(HOLE_R+7),xx=h.x+Math.round(Math.cos(a)*r),yy=h.y+Math.round(Math.sin(a)*r);
-   if(inb(xx,yy)&&(type[idx(xx,yy)]===0||GAS.has(type[idx(xx,yy)]))){set(xx,yy,t);placed++;break}}}
+ if(spells.nova){spells.nova.queue.push(...out);return} // a nova is still draining from an earlier hole: the new meal joins its queue instead of overwriting it, so nothing is lost to a re-cast
+ spells.nova={x:h.x,y:h.y,queue:out,wave:0,at:frame,zero:0};
+ novaWave(); // the first wave fires at once, so the detonation is visible the moment the hole ends
  for(let k=0;k<26;k++){let a=k/26*Math.PI*2,xx=h.x+Math.round(Math.cos(a)*(HOLE_R+2)),yy=h.y+Math.round(Math.sin(a)*(HOLE_R+2)); // a ring of sparks carries the nova visually even when the hole ate little
   if(inb(xx,yy)&&type[idx(xx,yy)]===0){set(xx,yy,E.SPARK,120,40);let i=idx(xx,yy);vx[i]=Math.cos(a)*1.1;vy[i]=Math.sin(a)*1.1}}
+}
+function novaWave(){let nv=spells.nova;if(!nv)return; // R11: mass conservation — the old code capped one burst at 420 cells and dropped the rest, so a big meal vanished. The return now comes in waves of up to 420 every 30 frames, each wave's ring wider than the last, until the queue is empty: what the hole ate is what the nova gives back
+ let R=HOLE_R+7+Math.min(24,nv.wave*10),placed=0,q=nv.queue;nv.queue=[];
+ for(let t of q){if(placed>=420){nv.queue.push(t);continue}
+  let done=false;
+  for(let tries=0;tries<8&&!done;tries++){let a=Math.random()*Math.PI*2,r=3+Math.random()*R,xx=nv.x+Math.round(Math.cos(a)*r),yy=nv.y+Math.round(Math.sin(a)*r);
+   if(inb(xx,yy)&&(type[idx(xx,yy)]===0||GAS.has(type[idx(xx,yy)]))){set(xx,yy,t);placed++;spells.stats.returned++;done=true}}
+  if(!done)nv.queue.push(t)} // no room in this ring: kept for the next, wider wave — never dropped
+ nv.wave++;
+ if(!nv.queue.length){spells.nova=null;return}
+ nv.zero=placed===0?nv.zero+1:0;
+ if(nv.zero>=3){spells.nova=null;return} // safety valve: three waves in a row that place nothing means the sky is solid; the remainder is abandoned rather than stalling the game forever (unreachable in practice — the ring widens to r45)
+ nv.at=frame+30;
 }
 function holeStep(){let h=spells.hole;if(!h)return;
  if(frame>=h.until){novaHole();return}
  for(let c of h.cells){let x=h.x+c[0],y=h.y+c[1];if(!inb(x,y))continue;let i=idx(x,y),t=type[i];if(!HOLE_TAKE.has(t))continue;
-  if(c[2]<=4){h.counts[t]=(h.counts[t]||0)+1;clearCell(x,y);continue} // reached the core: absorbed, and counted by kind for the nova
+  if(c[2]<=4){h.counts[t]=(h.counts[t]||0)+1;spells.stats.absorbed++;clearCell(x,y);continue} // reached the core: absorbed, and counted by kind for the nova
   if(Math.random()<0.45)continue; // a stately spiral, not a teleport: each particle steps inward on a little over half the ticks
   let len=Math.sqrt(c[2]),ux=-c[0]/len,uy=-c[1]/len;
   let sx=Math.round(ux*0.72-uy*0.72),sy=Math.round(uy*0.72+ux*0.72); // inward + tangential = the spiral
@@ -146,7 +158,7 @@ function applyGale(cx,cy,r,dir){ // R10-C9: the Wind tool's stronger sibling, ca
    let nearFire=false;for(let d of[[1,0],[-1,0],[0,1],[0,-1]])if(inb(x+d[0],y+d[1])&&type[idx(x+d[0],y+d[1])]===19)nearFire=true;
    if(nearFire)ignite(x,y)}}
 }
-function spellStep(){holeStep();rainStep()}
+function spellStep(){holeStep();rainStep();if(spells.nova&&frame>=spells.nova.at)novaWave()}
 const INERT=new Set([1,6,7,8,23]); // wall, brick, sand, dirt, stone: no reactions of their own (other elements react with them), so step() skips their react() — a big saving on terrain-heavy screens
 function react(x,y){let i=idx(x,y),t=type[i];if(!t)return;
  // ignition scan: any hot neighbour heats / ignites flammables & explosives reliably
