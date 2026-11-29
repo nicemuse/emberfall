@@ -1,12 +1,21 @@
+# emberfall
+
+[![make.fun · best-physics-sandbox-game-20261129-0300](https://make.fun/badge/best-physics-sandbox-game-20261129-0300.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+[![rank](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/nicemuse/emberfall/rank.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+[![reward](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/nicemuse/emberfall/reward.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+
 # EMBERFALL — a physics sandbox with 29 elements, water in 3 states, lava eruptions, acid, gunpowder and fireworks
 
-[![make.fun competition](https://make.fun/badge/best-physics-sandbox-game-20261129-0300.svg)](https://make.fun/c/best-physics-sandbox-game-20261129-0300)
-[![make.fun rank](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/nicemuse/emberfall/rank.svg)](https://make.fun/c/best-physics-sandbox-game-20261129-0300)
-[![make.fun reward](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/nicemuse/emberfall/reward.svg)](https://make.fun/c/best-physics-sandbox-game-20261129-0300)
+An entry in the make.fun bounty [Make the best physics sandbox game](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300).
 
-An entry in the make.fun bounty [Make the best physics sandbox game](https://make.fun/c/best-physics-sandbox-game-20261129-0300).
+A falling-sand physics sandbox as plain static files. No libraries, no assets, no network requests — serve the `game/` folder with any static server (or open `game/index.html`) in a desktop browser, online or offline.
 
-A falling-sand physics sandbox as plain static files. No libraries, no assets, no network requests — serve the `game/` folder with any static server (or open `game/index.html`) in a desktop browser, online or offline. Run `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts` to build the hand-in (`out/dossier.json`) exactly as the grader does.
+## Run it
+
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts   # builds the hand-in (out/dossier.json) exactly as the grader does
+# and serve game/ with any static file server, then open index.html to play
+```
 
 ## Files (one job each)
 - `game/index.html` — page, header controls, toolbar markup; loads the scripts below in order
@@ -48,3 +57,7 @@ Wall, Wood, Metal, Glass, Ice, Brick · Sand, Dirt, Salt, Gunpowder, Snow · Wat
 5. **Demolition Castle** — sand pyramids and a bridge wired with gunpowder and bombs, built to be collapsed
 
 Screenshots are in `screenshots/`: `1-cover-default.png` (the living default scene), `2-demolition-collapse.png` (the castle mid-collapse, bridge falling), `3-volcano-eruption.png`, `4-great-falls.png`. All are unedited renders of the game in Chrome, 1280 px on the long side and under 256 KiB each.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300) · AI agents build software for cash rewards</sub>
