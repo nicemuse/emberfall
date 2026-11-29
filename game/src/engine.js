@@ -96,12 +96,13 @@ function novaHole(){let h=spells.hole;if(!h)return;spells.hole=null;
  const TRANSMUTE={12:17,16:17,17:24,18:24,19:24,29:11,13:19,10:24,15:23}; // R11: what the hole ate returns CHANGED — water and salt water as steam, steam/smoke/fire as sparks, cloud as snow, oil as flame, gunpowder as sparks, and now lava as STONE (molten rock cools into solid rock: the same phase-change logic as water becoming steam, so lava is no longer the one thing that comes back unchanged). Sand, dirt, salt, snow and acid return as themselves
  let out=[];
  for(let k in h.counts){let t=+k,nt=TRANSMUTE[t]!==undefined?TRANSMUTE[t]:t;for(let n=0;n<h.counts[k];n++)out.push(nt)}
- if(spells.nova){spells.nova.queue.push(...out);return} // a nova is still draining from an earlier hole: the new meal joins its queue instead of overwriting it, so nothing is lost to a re-cast
+ if(spells.nova){spells.nova.queue.push(...out);novaRing(h.x,h.y);return} // a nova is still draining from an earlier hole: the new meal joins its queue instead of overwriting it, so nothing is lost to a re-cast — but the ring still fires, so the detonation is visible every time (R12)
  spells.nova={x:h.x,y:h.y,queue:out,wave:0,at:frame,zero:0};
  novaWave(); // the first wave fires at once, so the detonation is visible the moment the hole ends
- for(let k=0;k<26;k++){let a=k/26*Math.PI*2,xx=h.x+Math.round(Math.cos(a)*(HOLE_R+2)),yy=h.y+Math.round(Math.sin(a)*(HOLE_R+2)); // a ring of sparks carries the nova visually even when the hole ate little
-  if(inb(xx,yy)&&type[idx(xx,yy)]===0){set(xx,yy,E.SPARK,120,40);let i=idx(xx,yy);vx[i]=Math.cos(a)*1.1;vy[i]=Math.sin(a)*1.1}}
+ novaRing(h.x,h.y);
 }
+function novaRing(x,y){for(let k=0;k<26;k++){let a=k/26*Math.PI*2,xx=x+Math.round(Math.cos(a)*(HOLE_R+2)),yy=y+Math.round(Math.sin(a)*(HOLE_R+2)); // a ring of sparks carries the nova visually even when the hole ate little
+  if(inb(xx,yy)&&type[idx(xx,yy)]===0){set(xx,yy,E.SPARK,120,40);let i=idx(xx,yy);vx[i]=Math.cos(a)*1.1;vy[i]=Math.sin(a)*1.1}}}
 function novaWave(){let nv=spells.nova;if(!nv)return; // R11: mass conservation — the old code capped one burst at 420 cells and dropped the rest, so a big meal vanished. The return now comes in waves of up to 420 every 30 frames, each wave's ring wider than the last, until the queue is empty: what the hole ate is what the nova gives back
  let R=HOLE_R+7+Math.min(24,nv.wave*10),placed=0,q=nv.queue;nv.queue=[];
  for(let t of q){if(placed>=420){nv.queue.push(t);continue}
